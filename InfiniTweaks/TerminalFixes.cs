@@ -88,13 +88,6 @@ internal static class TerminalFixes
         try { Current.DoTerminalCommandValidation(command); }
         finally { Dispatching.Remove(id); }
     }
-    [HarmonyPatch(typeof(LG_TERM_Ping), nameof(LG_TERM_Ping.Ping)), HarmonyPostfix]
-    private static void PingFinished(LG_TERM_Ping __instance)
-    {
-        var terminal = __instance.m_terminal;
-        if (terminal != null && terminal.m_localInteractionSource == null && terminal.m_syncedInteractionSource == null)
-            terminal.ChangeState(TERM_State.Awake);
-    }
     internal static void Tick()
     {
         if (Clock.Time < _nextWatch) return;

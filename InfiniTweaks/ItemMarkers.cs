@@ -63,14 +63,12 @@ internal static partial class ItemMarkers
     private static readonly List<int> Dead = new();
     private sealed record SavedPin(uint Id, bool Terminal, bool Explicit, bool Hidden = false);
     private static readonly Dictionary<eBufferType, List<SavedPin>> Checkpoints = new();
-    private static readonly Dictionary<IntPtr, (NavMarker Marker, int PinId)> TransientPings = new();
     private sealed class PendingPing
     {
-        internal readonly NavMarker Marker;
         internal readonly Vector3 Position;
         internal float NextAt;
         internal int Remaining = 7;
-        internal PendingPing(NavMarker marker, Vector3 position) { Marker = marker; Position = position; }
+        internal PendingPing(Vector3 position) => Position = position;
     }
     private static readonly Dictionary<IntPtr, PendingPing> PendingPings = new();
     private static readonly List<IntPtr> CompletedPings = new();
@@ -173,26 +171,20 @@ internal static partial class ItemMarkers
     [HarmonyPatch(typeof(SyncedNavMarkerWrapper), nameof(SyncedNavMarkerWrapper.OnStateChange)), HarmonyPostfix]
     private static void ReceivedPing(SyncedNavMarkerWrapper __instance, pNavMarkerState __1)
     {
-        if (__instance.m_marker != null && TransientPings.Remove(__instance.m_marker.Pointer, out var old)) MarkerOwnership.Release(old.Marker);
         if (!Settings.Markers.Value || __1.status != eNavMarkerStatus.Visible || __instance.m_marker == null) return;
-        PendingPings[__instance.m_marker.Pointer] = new(__instance.m_marker, __1.worldPos);
-        Pin? matched = null;
+        PendingPings[__instance.m_marker.Pointer] = new(__1.worldPos);
         if (__1.terminalItemId != 0 && Terminals.TryGetValue(__1.terminalItemId, out var terminal) && terminal != null)
         {
             RememberTerminalObject(terminal, true);
-            var item = terminal.GetComponentInParent<ItemInLevel>() ?? terminal.GetComponentInParent<LG_PickupItem_Sync>()?.item?.TryCast<ItemInLevel>();
-            Pins.TryGetValue(item != null ? item.GetInstanceID() : terminal.GetInstanceID(), out matched);
         }
-        if (matched == null)
+        else
         {
             // Same exact-impact collider lookup as ItemMarker, not nearest-item guessing.
             foreach (var collider in Physics.OverlapSphere(__1.worldPos, 0.001f, LayerManager.MASK_PING_TARGET))
             {
-                matched = DiscoverTarget(collider, true);
-                if (matched != null) break;
+                if (DiscoverTarget(collider, true) != null) break;
             }
         }
-        if (matched != null) TransientPings[__instance.m_marker.Pointer] = (__instance.m_marker, matched.Id);
     }
 
     private static void RefreshPendingPings()
@@ -205,38 +197,24 @@ internal static partial class ItemMarkers
             var ping = pair.Value;
             if (Time.unscaledTime < ping.NextAt) continue;
             ping.NextAt = Time.unscaledTime + .5f;
-            Pin? nearest = null;
-            float nearestDistance = float.MaxValue;
             foreach (var collider in Physics.OverlapSphere(ping.Position, 2f,
                 LayerManager.MASK_PLAYER_INTERACT_SPHERE | LayerManager.MASK_PING_TARGET))
             {
                 var item = ResolvePickup(collider);
                 if (item == null || !Pins.TryGetValue(item.GetInstanceID(), out var pin) || !Available(item)) continue;
                 pin.ForcedUntil = Time.unscaledTime + 15f;
-                float distance = (collider.ClosestPoint(ping.Position) - ping.Position).sqrMagnitude;
-                if (distance < nearestDistance) { nearest = pin; nearestDistance = distance; }
             }
-            if (nearest != null && ping.Marker != null && !TransientPings.ContainsKey(ping.Marker.Pointer))
-                TransientPings[ping.Marker.Pointer] = (ping.Marker, nearest.Id);
             if (--ping.Remaining == 0) CompletedPings.Add(pair.Key);
         }
         foreach (var key in CompletedPings) PendingPings.Remove(key);
         CompletedPings.Clear();
     }
 
-    // Release before native OnStateChange so a reused ping marker gets a fresh
-    // requested visibility state. Native sound, callbacks and lifetime still run.
+    // Stop extending the previous target before the native wrapper reuses its marker.
     [HarmonyPatch(typeof(SyncedNavMarkerWrapper), nameof(SyncedNavMarkerWrapper.OnStateChange)), HarmonyPrefix]
     private static void ReusingPing(SyncedNavMarkerWrapper __instance)
     {
         if (__instance.m_marker != null) PendingPings.Remove(__instance.m_marker.Pointer);
-        if (__instance.m_marker != null && TransientPings.Remove(__instance.m_marker.Pointer, out var old)) MarkerOwnership.Release(old.Marker);
-    }
-    private static void OwnTransientPings(int id, bool own)
-    {
-        foreach (var entry in TransientPings.Values)
-            if (entry.PinId == id && entry.Marker != null)
-            { if (own) MarkerOwnership.Suppress(entry.Marker); else MarkerOwnership.Release(entry.Marker); }
     }
 
     [HarmonyPatch(typeof(SNet_Capture), nameof(SNet_Capture.OnBufferCommand)), HarmonyPrefix]
@@ -287,8 +265,7 @@ internal static partial class ItemMarkers
     internal static void ClearPins()
     {
         foreach (var pin in Pins.Values) RemoveVisual(pin);
-        foreach (var entry in TransientPings.Values) if (entry.Marker != null) MarkerOwnership.Release(entry.Marker);
-        TransientPings.Clear(); PendingPings.Clear(); CompletedPings.Clear();
+        PendingPings.Clear(); CompletedPings.Clear();
         Pins.Clear(); Dead.Clear(); Dismissed.Clear();
         _nextCheck = _nextDiscovery = 0; _aimOpacity = 1;
     }
@@ -296,7 +273,6 @@ internal static partial class ItemMarkers
         => MarkerOwnership.Rebind(ref pin.NativeMarker, pin.Carry?.m_navMarkerPlacer?.m_marker, own);
     private static void RemoveVisual(Pin pin)
     {
-        OwnTransientPings(pin.Id, false);
         if (pin.Marker != null)
         {
             pin.Marker.SetVisible(false);
@@ -601,7 +577,6 @@ internal static partial class ItemMarkers
             if (!show)
             {
                 pin.ShownAt = -1;
-                OwnTransientPings(pin.Id, false);
                 if (pin.Presentation != null) _uiChanges += pin.Presentation.Apply(false, true, true, default, 1, 0);
                 // Keep the default hidden through range/aim transitions; disabling restores it.
                 OwnCarryMarker(pin, Settings.Markers.Value && pin.Presentation != null);
@@ -624,7 +599,6 @@ internal static partial class ItemMarkers
             bool details = MarkerRules.Details(distance,
                 Vector3.Angle(((CameraController)player.FPSCamera).m_camera.transform.forward, direction));
             if (pin.ShownAt < 0) pin.ShownAt = Time.unscaledTime;
-            OwnTransientPings(pin.Id, true);
             OwnCarryMarker(pin, true);
             _uiChanges += pin.Presentation!.Apply(true,
                 details, true,

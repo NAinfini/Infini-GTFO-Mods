@@ -1,9 +1,10 @@
 {
   "name": "InfiniTweaks",
-  "version_number": "2.5.5",
+  "version_number": "2.5.6",
   "website_url": "https://github.com/NAinfini/Infini-GTFO-Mods",
   "description": "GTFO gameplay QoL: compact stats, resource HUD, item markers, boosters and placement. Diagnostics are a separate optional Forge Runtime plugin.",
   "dependencies": [
-    "BepInEx-BepInExPack_GTFO-3.2.2"
+    "BepInEx-BepInExPack_GTFO-3.2.4",
+    "GTFOModding-GTFO_API-0.6.1"
   ]
 }

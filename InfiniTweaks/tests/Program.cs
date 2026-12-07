@@ -17,6 +17,7 @@ Check(MarkerRules.CleanConfig(cleanMarkerConfig) == cleanMarkerConfig, "Config c
 Check(MarkerRules.CleanConfig("[Markers - DoorLock]\nDistanceMeters = 40\n" + cleanMarkerConfig) == cleanMarkerConfig, "Retired security-door settings are removed without changing other settings");
 Check(MarkerRules.CleanConfig(oldMarkerConfig.Replace("\n", "\r\n")) == cleanMarkerConfig.Replace("\n", "\r\n"), "Config cleanup supports Windows newlines");
 bool Near(float a, float b) => Math.Abs(a-b) < 0.00001f;
+bool NearAll(float[] actual, params float[] expected) => actual.Length == expected.Length && actual.Zip(expected, Near).All(equal => equal);
 void Invoke(string name, params object[] arguments) => typeof(GameDataTweaks).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, arguments);
 PlayerAgent Player(bool local = true, bool bot = false) => new() { IsLocallyOwned = local, Owner = new() { IsBot = bot } };
 PlayerStamina Stamina(PlayerAgent owner, float amount = 1) { var s = new PlayerStamina { m_owner = owner, Stamina = amount }; owner.Stamina = s; return s; }
@@ -174,19 +175,21 @@ Check(!CasualRules.ShowMarker(true, true, false, true, 901, 30), "Out-of-range m
 Check(!CasualRules.ShowMarker(true, false, false, true, 1, 30) && !CasualRules.ShowMarker(false, true, false, true, 1, 30), "Wrong dimension/carried marker hides.");
 Check(!CasualRules.ShowMarker(true, true, true, true, 1, 30) && CasualRules.ShowMarker(true, true, true, false, 1, 30), "Aim toggle controls marker visibility.");
 var fixedRolls = new[] { new BoosterRollRules.Roll(1, 1.3f) };
+Check(BoosterRollRules.TryMatch(new uint[] { 1 }, new[] { new BoosterRollRules.Roll(1, 1.6f) }, Array.Empty<BoosterRollRules.Roll[]>(), out var cappedValues) && NearAll(cappedValues, 1.58f), "A 60% exclusive upper bound stays just below 60%, displaying 59% without crossing the cap.");
+Check(BoosterRollRules.TryMatch(new uint[] { 1 }, new[] { new BoosterRollRules.Roll(1, 1f) }, Array.Empty<BoosterRollRules.Roll[]>(), out cappedValues) && NearAll(cappedValues, 0.98f), "A 100% Detox upper bound stays just below the cap without falling to 99% effectiveness.");
 var old26 = HistoricalBoosterTemplates.All.Single(t => t.Id == 26 && t.Category == 1);
-Check(BoosterRollRules.TryMatch(new uint[] { 50, 7, 8 }, old26.Effects, old26.Slots, out var oldValues) && oldValues.SequenceEqual(new[] { 1.3f, 1.3f, 1.3f }), "Historical template 26 must match its three persistent effects.");
+Check(BoosterRollRules.TryMatch(new uint[] { 50, 7, 8 }, old26.Effects, old26.Slots, out var oldValues) && NearAll(oldValues, 1.28f, 1.28f, 1.28f), "Historical template 26 must stay just below each exclusive upper bound.");
 var old38 = HistoricalBoosterTemplates.All.Single(t => t.Id == 38 && t.Category == 2);
-Check(BoosterRollRules.TryMatch(new uint[] { 12, 8, 50, 7 }, old38.Effects, old38.Slots, out oldValues) && oldValues.SequenceEqual(new[] { 0.87f, 2f, 1.5f, 1.5f }), "Historical template 38 retains its negative effect and original effect order.");
+Check(BoosterRollRules.TryMatch(new uint[] { 12, 8, 50, 7 }, old38.Effects, old38.Slots, out oldValues) && NearAll(oldValues, 0.85f, 1.98f, 1.48f, 1.48f), "Historical template 38 stays just below exclusive bounds while retaining its effect order.");
 Check(!BoosterRollRules.TryMatch(new uint[] { 12, 8, 50, 7, 11 }, old38.Effects, old38.Slots, out _), "Historical matching cannot combine mutually exclusive negative effects.");
 var choices = new[] { new[] { new BoosterRollRules.Roll(2, 1.4f), new BoosterRollRules.Roll(3, 1.5f) }, new[] { new BoosterRollRules.Roll(4, 0.8f) } };
-Check(BoosterRollRules.TryMatch(new uint[] { 4, 1, 3 }, fixedRolls, choices, out var rolls) && rolls.SequenceEqual(new[] { 0.8f, 1.3f, 1.5f }), "Perfect booster matches one choice from each random slot, preserving actual effect order.");
+Check(BoosterRollRules.TryMatch(new uint[] { 4, 1, 3 }, fixedRolls, choices, out var rolls) && NearAll(rolls, 0.78f, 1.28f, 1.48f), "Perfect booster matches one choice from each random slot just below its exclusive upper bound.");
 Check(!BoosterRollRules.TryMatch(new uint[] { 1, 2, 3, 4 }, fixedRolls, choices, out _), "Never select both alternatives from the same slot.");
 Check(!BoosterRollRules.TryMatch(new uint[] { 1, 99, 4 }, fixedRolls, choices, out _), "Unknown effects retain original booster.");
 Check(!BoosterRollRules.TryMatch(new uint[] { 1, 3 }, fixedRolls, choices, out _), "Missing required slot rejects template.");
 Check(BoosterRollRules.TryMatch(new uint[] { 1 }, fixedRolls, Array.Empty<BoosterRollRules.Roll[]>(), out _), "Fixed-only boosters must work.");
 var overlap = new[] { new[] { new BoosterRollRules.Roll(2, 1.2f), new BoosterRollRules.Roll(3, 1.3f) }, new[] { new BoosterRollRules.Roll(2, 1.4f) } };
-Check(BoosterRollRules.TryMatch(new uint[] { 2, 3 }, Array.Empty<BoosterRollRules.Roll>(), overlap, out rolls) && rolls.SequenceEqual(new[] { 1.4f, 1.3f }), "Template matching backtracks when slot choices overlap.");
+Check(BoosterRollRules.TryMatch(new uint[] { 2, 3 }, Array.Empty<BoosterRollRules.Roll>(), overlap, out rolls) && NearAll(rolls, 1.38f, 1.28f), "Template matching backtracks when slot choices overlap.");
 // Exercise the production HUD hooks, including their explicit second submission
 // after native UpdateExtraInfo. No pre-existing marker callback/cache is required.
 PlayerManager.Local = local;

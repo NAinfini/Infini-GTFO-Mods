@@ -1,3 +1,11 @@
+## 2.5.6 — 2026-11-04
+
+适配 BepInExPack_GTFO 3.2.4 与独立包 GTFO_API：manifest 显式依赖 `GTFOModding-GTFO_API-0.6.1`，构建改从 `plugins/GTFOModding-GTFO_API/` 引用 `GTFO-API.dll`（可用 `GTFOApiPath` 覆盖）。
+
+完美增强剂的数值改为低于上限一个边距（默认 0.02，即 60% 变 58%），不再正好等于不包含的上限；边距可用配置项 `PerfectBoosterMargin` 调整。Ping 标记不再由本模组接管隐藏，原版 Ping 标记、声音和生命周期保持原样；物品 Ping 仍会发现目标并临时延长显示。删除 `LG_TERM_Ping.Ping` 上的后置补丁，不再在 Ping 结束时把终端切回 Awake。
+
+749 项回归及 105 项 QOL 原生 hook 契约检查通过；尚未完成本版实机验收。
+
 ## 2.5.5 — 2026-09-09
 
 资源 HUD 的无限弹药文字改用字体支持的 ASCII `INF`，修复 U+221E 缺字刷屏。保留 2.5.4 的伤害采集、图标和 HUD 行为。743 项回归及 106 项原生 hook 契约检查通过；尚未完成本版实机验收。

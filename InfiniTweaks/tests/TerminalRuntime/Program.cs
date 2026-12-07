@@ -9,6 +9,7 @@ int checks = 0;
 void Check(bool condition, string label) { if (!condition) throw new Exception(label); checks++; }
 object? Hook(string name, params object[] args) => typeof(TerminalFixes).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, args);
 TerminalFixes.Clear(); Clock.Time = 0;
+Check(typeof(TerminalFixes).GetMethod("PingFinished", BindingFlags.NonPublic | BindingFlags.Static) == null, "Native terminal ping lifecycle is not terminated by a completion-lookalike hook.");
 var manager = new LG_ComputerTerminalManager(); Current = manager; SNet.IsMaster = true;
 var terminal = new LG_ComputerTerminal { SyncID = 1 }; manager.m_terminals.Add(1, terminal);
 terminal.OnChange = () => Hook("StateChanged", terminal);
@@ -82,7 +83,6 @@ namespace LevelGeneration
     {
         public LG_ComputerTerminal? m_terminal; public float m_inputTimer; public string m_lastSyncString = ""; public void Enter() { }
     }
-    public sealed class LG_TERM_Ping { public LG_ComputerTerminal? m_terminal; public void Ping() { } }
     public sealed class LG_ComputerTerminal
     {
         public uint SyncID; public TERM_State CurrentStateName; public PlayerAgent? m_localInteractionSource, m_syncedInteractionSource;

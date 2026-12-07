@@ -6,15 +6,20 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>InfiniTweaks</AssemblyName>
     <RootNamespace>InfiniTweaks</RootNamespace>
-    <Version>2.5.5</Version>
+    <Version>2.5.6</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GTFOBepInExPath Condition="'$(GTFOBepInExPath)' == ''">$(GTFO_BEPINEX_PATH)</GTFOBepInExPath>
+    <!-- GTFO-API is its own Thunderstore package (GTFOModding-GTFO_API); r2modman installs it beside BepInExPack_GTFO. -->
+    <GTFOApiPath Condition="'$(GTFOApiPath)' == ''">$(GTFOBepInExPath)\plugins\GTFOModding-GTFO_API\GTFO-API.dll</GTFOApiPath>
   </PropertyGroup>
 
   <Target Name="ValidateGTFOBepInExPath" BeforeTargets="ResolveReferences">
     <Error
       Condition="'$(GTFOBepInExPath)' == '' or !Exists('$(GTFOBepInExPath)\core\BepInEx.Core.dll')"
       Text="Set GTFO_BEPINEX_PATH or pass /p:GTFOBepInExPath=... with the path to the profile's BepInEx directory." />
+    <Error
+      Condition="!Exists('$(GTFOApiPath)')"
+      Text="GTFO-API.dll not found at '$(GTFOApiPath)'. Install GTFOModding-GTFO_API in this profile or pass /p:GTFOApiPath=..." />
   </Target>
 
   <ItemGroup>
@@ -25,7 +30,7 @@
     <Reference Include="BepInEx.Core" HintPath="$(GTFOBepInExPath)\core\BepInEx.Core.dll" Private="false" />
     <Reference Include="BepInEx.Unity.Common" HintPath="$(GTFOBepInExPath)\core\BepInEx.Unity.Common.dll" Private="false" />
     <Reference Include="BepInEx.Unity.IL2CPP" HintPath="$(GTFOBepInExPath)\core\BepInEx.Unity.IL2CPP.dll" Private="false" />
-    <Reference Include="GTFO-API" HintPath="$(GTFOBepInExPath)\plugins\GTFO-API.dll" Private="false" />
+    <Reference Include="GTFO-API" HintPath="$(GTFOApiPath)" Private="false" />
     <Reference Include="Il2CppInterop.Common" HintPath="$(GTFOBepInExPath)\core\Il2CppInterop.Common.dll" Private="false" />
     <Reference Include="Il2CppInterop.Runtime" HintPath="$(GTFOBepInExPath)\core\Il2CppInterop.Runtime.dll" Private="false" />
     <Reference Include="Il2Cppmscorlib" HintPath="$(GTFOBepInExPath)\interop\Il2Cppmscorlib.dll" Private="false" />

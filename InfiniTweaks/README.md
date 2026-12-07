@@ -69,7 +69,7 @@ These modules are independent. Gameplay-changing modules default **off**; compac
 | Item Markers / appearance and clearing | Native category icons, localized native names, resource uses/consumable counts and native distance text. Built-in opacity 0.65 and icon scale 0.4. No per-item settings or switches; category colors/icons and native counts are automatic. F8 clears all; Shift+F8 clears the visible remembered item nearest the crosshair. Device markers hide completed/inactive interactions; locked doors show their missing requirement. No undiscovered global reveal. |
 | Resource HUD / `EnableResourceHUD` | Disabled: native extra information remains untouched, including when switching to a pack. Enabled: no extra information while holding weapons; a held pack exposes matching teammate percentages (ammo = main/special, tool = tool, medical = health, disinfect = infection). Infinite-ammo equipment uses its native infinity flag; missing slots are omitted, and deployed sentries use their actual reserve. Default 1.2× size, optional bold, native pack-category icon, continuous empty-red/half-yellow/full-green colors (infection reversed). No generic teammate carried-inventory list. |
 | Resource HUD / transparency | `AimOpacity` (0.15, set 1 to disable ADS fading) and `DynamicOpacity` (true) affect resource rows only. Names use independent `NameOpacity`; distance uses `ShowTeammateDistance` and `DistanceOpacity`. Rescue/downed-player markers and menus retain native opacity. Turning Resource HUD off restores its owned native visibility/text and opacity. |
-| Boosters / `PerfectBoosterRolls` | Uses the best roll for an exact current or authored historical template match, including one choice per random-effect slot. Retains existing effects and conditions. Unmatched templates stay unchanged with a warning; inventory events log checked/changed counts. |
+| Boosters / `PerfectBoosterRolls` | Uses the best roll minus `PerfectBoosterMargin` (default 0.02: 60% becomes 58%) for an exact current or authored historical template match, including one choice per random-effect slot. Retains existing effects and conditions. Unmatched templates stay unchanged with a warning; inventory events log checked/changed counts. |
 | Boosters / `PreventBoosterConsumption` | Prevents equipped-booster consumption locally and in session-consumption submission. Independent of perfect rolls. Deliberate discarding remains available; previously spent boosters are not restored. |
 | Boosters / `EnableBoosterFarmer` | Multiplies **earned** artifact currency per quality by `BoosterRewardMultiplier` (default 100000, range 1–100000). Zero earned remains zero; no fixed rewards are granted to unearned qualities. Floors the result and caps the multiplied reward at 100000 without lowering an already-larger native reward. Actual booster counts follow native conversion and inventory/server limits. Changes persistent progression. |
 | Statistics / `EnableStats` | Built into InfiniTweaks.dll. One compact native inventory-anchored row per player: Hit / Crit / DMG, with native player-color abbreviations. No F7, IMGUI window or separate StatDisplay DLL. `ShowTeamStats` selects team/self; `TextScale`, `OffsetX`, `OffsetY` adjust the native HUD. |
@@ -111,7 +111,7 @@ The HEL Gun and Sniper presets restore the official original R6 or current R8 co
 
 ## Installation
 
-1. Install [BepInExPack for GTFO](https://thunderstore.io/c/gtfo/p/BepInEx/BepInExPack_GTFO/).
+1. Install [BepInExPack for GTFO](https://thunderstore.io/c/gtfo/p/BepInEx/BepInExPack_GTFO/) and [GTFO-API](https://thunderstore.io/c/gtfo/p/GTFOModding/GTFO_API/).
 2. Put `InfiniTweaks.dll` in `BepInEx/plugins/InfiniTweaks/`.
 3. Enable and test one replacement feature at a time before disabling its overlapping standalone implementation. A feature with the same name is not proof of full parity; see `FEATURE-COMPARISON.md`.
 
@@ -123,7 +123,7 @@ When upgrading from Infini Flashlight, remove its DLL to avoid applying beam adj
 
 ## Building
 
-.NET 6 targeting files are required. Point the build at a modded GTFO profile's `BepInEx` directory:
+.NET 6 targeting files are required. Point the build at a modded GTFO profile's `BepInEx` directory. `GTFO-API.dll` is read from `plugins/GTFOModding-GTFO_API/`; pass `-p:GTFOApiPath=...` if the profile keeps it elsewhere:
 
 ```powershell
 $env:GTFO_BEPINEX_PATH = "$env:APPDATA\r2modmanPlus-local\GTFO\profiles\YourProfile\BepInEx"

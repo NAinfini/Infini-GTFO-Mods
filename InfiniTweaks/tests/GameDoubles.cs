@@ -106,6 +106,7 @@ public class NavMarker
     public int SetterCalls, VisualChanges;
     public bool ComponentsActive = true, OnScreen = true;
     public void Project(bool value) { OnScreen = value; ComponentsActive = IsVisible && value; }
+    public object? m_playerName = new();
     public string Title = "";
     public float IconScale;
     public UnityEngine.Color Color;
@@ -202,6 +203,8 @@ namespace Gear
     public class MWS_ChargeUp { public MeleeWeaponFirstPerson? m_weapon; public void Enter() { } }
 }
 namespace GTFO.API { public static class GameDataAPI { public static event Action? OnGameDataInitialized; public static void Raise() => OnGameDataInitialized?.Invoke(); } }
+public enum eGameStateName { Lobby, InLevel }
+public static class GameStateManager { public static eGameStateName CurrentStateName = eGameStateName.InLevel; }
 public enum eWeaponFireMode { Semi }
 public enum AgentModifier { HELDamage, SniperDamage }
 namespace GameData

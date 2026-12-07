@@ -13,7 +13,7 @@ public sealed class Plugin : BasePlugin
 {
     public const string PluginGuid = "NAinfini.InfiniTweaks";
     public const string PluginName = "Infini Tweaks";
-    public const string PluginVersion = "2.5.5";
+    public const string PluginVersion = "2.5.6";
 
     internal static ManualLogSource PluginLog { get; private set; } = null!;
 

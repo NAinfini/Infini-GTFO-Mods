@@ -7,6 +7,7 @@ namespace InfiniTweaks;
 
 internal static partial class Settings
 {
+    internal static ConfigEntry<float> PerfectBoosterMargin = null!;
     internal static ConfigEntry<bool> Deposit = null!, Markers = null!, ResourceHud = null!, HudBold = null!, PerfectBoosters = null!, NoBoosterConsume = null!, Farmer = null!;
     internal static ConfigEntry<float> HudEmphasisScale = null!, FarmerMultiplier = null!, HudAimOpacity = null!;
     internal static ConfigEntry<bool> HudDynamicOpacity = null!;
@@ -50,6 +51,7 @@ internal static partial class Settings
         HudDistance = config.Bind("Resource HUD", "ShowTeammateDistance", true, "Show native living-teammate distance independently of names and resource rows. False hides only the distance text; downed-player information is untouched.");
         HudDistanceOpacity = config.Bind("Resource HUD", "DistanceOpacity", 1f, new ConfigDescription("Living teammate distance opacity when ShowTeammateDistance is enabled; independent of resource-row fading.", new AcceptableValueRange<float>(0.1f, 1f)));
         PerfectBoosters = config.Bind("Boosters", "PerfectBoosterRolls", false, "Use the best allowed roll for existing booster effects from an exact current or authored historical template match. Does not add effects, remove conditions or disable consumption. Unmatched templates remain unchanged with a warning. Inventory and active-booster updates log checked/changed counts. Restart required.");
+        PerfectBoosterMargin = config.Bind("Boosters", "PerfectBoosterMargin", 0.02f, new ConfigDescription("How far below each effect's upper bound a perfect roll is set, in roll units (0.02 = 2 percentage points: 60% becomes 58%). 0 uses the bound itself. Restart required.", new AcceptableValueRange<float>(0f, 0.2f)));
         NoBoosterConsume = config.Bind("Boosters", "PreventBoosterConsumption", false, "Prevent equipped boosters being consumed locally and submitted for session consumption. Separate from perfect rolls. Does not prevent you deliberately discarding a booster. Restart required; does not restore previously spent boosters.");
         Farmer = config.Bind("Boosters", "EnableBoosterFarmer", false, "Multiply earned artifact currency independently for each quality. Zero earnings remain zero. Changes persistent progression; native conversion and inventory/server limits still apply.");
         FarmerMultiplier = config.Bind("Boosters", "BoosterRewardMultiplier", 100000f, new ConfigDescription("Booster currency multiplier while farming is enabled: 1 = normal, 100000 = one hundred thousand times earned currency. This is not a booster count. Zero earned stays zero; result is rounded down and bounded to 100000 currency per calculation.", new AcceptableValueRange<float>(1f, 100000f)));

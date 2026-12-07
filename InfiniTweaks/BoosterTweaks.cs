@@ -52,14 +52,14 @@ internal static class BoosterTweaks
                 for (int i = 0; i < options.Length; i++) options[i] = new(group[i].BoosterImplantEffect, group[i].MaxValue);
                 slots.Add(options);
             }
-            matched = BoosterRollRules.TryMatch(ids, fixedEffects, slots, out values);
+            matched = BoosterRollRules.TryMatch(ids, fixedEffects, slots, out values, Settings.PerfectBoosterMargin.Value);
         }
         // Saved boosters outlive datablock updates. Match their exact existing effects
         // against authored historical variants, never another booster's unrelated effects.
         if (!matched)
             foreach (var historical in HistoricalBoosterTemplates.All)
                 if (historical.Id == implant.TemplateId && historical.Category == (int)implant.Category &&
-                    BoosterRollRules.TryMatch(ids, historical.Effects, historical.Slots, out values))
+                    BoosterRollRules.TryMatch(ids, historical.Effects, historical.Slots, out values, Settings.PerfectBoosterMargin.Value))
                 { matched = true; break; }
         if (!matched)
         {
